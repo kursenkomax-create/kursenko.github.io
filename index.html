@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c5f46" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Карти" />
+  <meta name="description" content="Лічильник гральних карт для колоди 36 або 52 карти." />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <title>Лічильник карт</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #073f31;
+      --bg-deep: #052d24;
+      --surface: rgba(5, 45, 36, 0.78);
+      --surface-solid: #0a4b3a;
+      --line: rgba(255, 255, 255, 0.13);
+      --text: #f7fbf9;
+      --muted: #b8d1c8;
+      --accent: #e8c477;
+      --danger: #ff8278;
+      --card: #fffdf8;
+      --card-text: #171717;
+      --red: #c63239;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.24);
+      --radius: 20px;
+      --safe-top: max(16px, env(safe-area-inset-top));
+      --safe-bottom: max(18px, env(safe-area-inset-bottom));
+    }
+
+    * { box-sizing: border-box; }
+
+    html { min-height: 100%; background: var(--bg-deep); }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 0%, rgba(255,255,255,.07), transparent 28rem),
+        linear-gradient(160deg, var(--bg) 0%, var(--bg-deep) 100%);
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    button { font: inherit; }
+
+    .app {
+      width: min(100%, 760px);
+      margin: 0 auto;
+      padding: var(--safe-top) 14px var(--safe-bottom);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(25px, 7vw, 36px);
+      line-height: 1;
+      letter-spacing: -0.04em;
+    }
+
+    .brand p {
+      margin: 7px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .icon-button {
+      width: 44px;
+      height: 44px;
+      flex: 0 0 44px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      color: var(--text);
+      background: rgba(255,255,255,.08);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .controls {
+      padding: 12px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      background: rgba(0,0,0,.18);
+      padding: 4px;
+      border-radius: 14px;
+    }
+
+    .segmented button,
+    .filter-row button {
+      border: 0;
+      border-radius: 11px;
+      background: transparent;
+      color: var(--muted);
+      min-height: 42px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .segmented button.active {
+      color: #2c2619;
+      background: var(--accent);
+      box-shadow: 0 4px 12px rgba(0,0,0,.2);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 10px;
+    }
+
+    .stat {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 12px 14px;
+      background: rgba(255,255,255,.055);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 30px;
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+    }
+
+    .stat.secondary .stat-value { color: #dfebe6; }
+
+    .filter-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      background: rgba(0,0,0,.16);
+      border-radius: 14px;
+      padding: 4px;
+    }
+
+    .filter-row button {
+      min-height: 38px;
+      font-size: 13px;
+    }
+
+    .filter-row button.active {
+      color: var(--text);
+      background: rgba(255,255,255,.12);
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .action {
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      min-height: 42px;
+      color: var(--text);
+      background: rgba(255,255,255,.07);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .action:disabled { opacity: .42; cursor: default; }
+    .action.reset { color: #ffd5d2; }
+
+    .suit-summary {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+
+    .suit-count {
+      background: rgba(0,0,0,.14);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      text-align: center;
+      padding: 9px 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .suit-count strong {
+      display: block;
+      margin-top: 2px;
+      color: var(--text);
+      font-size: 17px;
+    }
+
+    .suit-symbol.red { color: #ff9da1; }
+
+    .deck {
+      margin-top: 14px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .suit-section {
+      padding: 12px;
+    }
+
+    .suit-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0 2px 10px;
+    }
+
+    .suit-title h2 {
+      margin: 0;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+    }
+
+    .suit-title span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .card {
+      position: relative;
+      aspect-ratio: 0.71;
+      min-width: 0;
+      border: 0;
+      border-radius: 10px;
+      background: var(--card);
+      color: var(--card-text);
+      box-shadow: 0 4px 9px rgba(0,0,0,.23);
+      cursor: pointer;
+      transition: transform .12s ease, opacity .12s ease, filter .12s ease;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .card:active { transform: scale(.94); }
+    .card.red { color: var(--red); }
+
+    .card .rank {
+      position: absolute;
+      top: 7px;
+      left: 7px;
+      font-size: clamp(15px, 4.4vw, 21px);
+      font-weight: 800;
+      line-height: .9;
+    }
+
+    .card .corner-suit {
+      display: block;
+      margin-top: 4px;
+      font-size: .82em;
+    }
+
+    .card .center-suit {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: clamp(24px, 8vw, 40px);
+      transform: translateY(7%);
+    }
+
+    .card.removed {
+      opacity: .4;
+      filter: grayscale(.85);
+      box-shadow: none;
+    }
+
+    .card.removed::after {
+      content: "×";
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: #c52d32;
+      font-size: clamp(36px, 12vw, 60px);
+      font-weight: 300;
+      text-shadow: 0 1px 0 white;
+    }
+
+    .card.hidden { display: none; }
+
+    .empty {
+      display: none;
+      padding: 28px 12px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty.visible { display: block; }
+
+    dialog {
+      width: min(calc(100% - 28px), 430px);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 0;
+      color: var(--text);
+      background: #0a4939;
+      box-shadow: var(--shadow);
+    }
+
+    dialog::backdrop { background: rgba(0,0,0,.58); backdrop-filter: blur(4px); }
+
+    .dialog-content { padding: 20px; }
+    .dialog-content h2 { margin: 0 0 10px; font-size: 22px; }
+    .dialog-content p, .dialog-content li { color: #d2e3dd; line-height: 1.45; }
+    .dialog-content ol { padding-left: 22px; }
+
+    .dialog-close {
+      width: 100%;
+      min-height: 46px;
+      margin-top: 8px;
+      border: 0;
+      border-radius: 13px;
+      background: var(--accent);
+      color: #2c2619;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      z-index: 10;
+      transform: translate(-50%, 18px);
+      background: #111b17;
+      color: white;
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 999px;
+      padding: 10px 15px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .18s ease, transform .18s ease;
+      white-space: nowrap;
+    }
+
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (min-width: 560px) {
+      .app { padding-left: 20px; padding-right: 20px; }
+      .cards { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 9px; }
+      .controls { grid-template-columns: 1fr 1fr; align-items: stretch; }
+      .controls .segmented, .controls .filter-row, .controls .action-row { grid-column: span 1; }
+      .stats { order: 3; }
+      .filter-row { order: 2; }
+      .action-row { order: 4; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>Лічильник карт</h1>
+        <p>Натисни на карту, щоб позначити її вибулою</p>
+      </div>
+      <button class="icon-button" id="helpButton" type="button" aria-label="Як встановити на iPhone" title="Як встановити на iPhone">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 16V12M12 8h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </header>
+
+    <section class="panel controls" aria-label="Керування колодою">
+      <div class="segmented" role="group" aria-label="Розмір колоди">
+        <button type="button" data-deck-size="36">36 карт</button>
+        <button type="button" data-deck-size="52">52 карти</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-label">Залишилося</div>
+          <div class="stat-value" id="remainingCount">36</div>
+        </div>
+        <div class="stat secondary">
+          <div class="stat-label">Вибуло</div>
+          <div class="stat-value" id="removedCount">0</div>
+        </div>
+      </div>
+
+      <div class="filter-row" role="group" aria-label="Фільтр карт">
+        <button type="button" data-filter="all">Усі</button>
+        <button type="button" data-filter="remaining">Залишилися</button>
+        <button type="button" data-filter="removed">Вибули</button>
+      </div>
+
+      <div class="action-row">
+        <button type="button" class="action" id="undoButton">Скасувати</button>
+        <button type="button" class="action reset" id="resetButton">Нова колода</button>
+      </div>
+    </section>
+
+    <section class="suit-summary" id="suitSummary" aria-label="Залишок за мастями"></section>
+    <section class="deck" id="deck" aria-live="polite"></section>
+    <div class="empty" id="emptyState">У цьому фільтрі карт немає.</div>
+  </main>
+
+  <dialog id="helpDialog">
+    <div class="dialog-content">
+      <h2>Як додати на екран iPhone</h2>
+      <ol>
+        <li>Відкрий цю сторінку в Safari.</li>
+        <li>Натисни кнопку «Поділитися».</li>
+        <li>Обери «На початковий екран».</li>
+        <li>Натисни «Додати».</li>
+      </ol>
+      <p>Після першого завантаження застосунок може працювати без інтернету.</p>
+      <button type="button" class="dialog-close" id="closeDialog">Зрозуміло</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const SUITS = [
+        { id: 'spades', symbol: '♠', name: 'Піки', red: false },
+        { id: 'hearts', symbol: '♥', name: 'Черви', red: true },
+        { id: 'diamonds', symbol: '♦', name: 'Бубни', red: true },
+        { id: 'clubs', symbol: '♣', name: 'Трефи', red: false }
+      ];
+      const RANKS_52 = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+      const RANKS_36 = ['6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+      const STORAGE_KEY = 'card-tracker-v1';
+
+      const initialStore = {
+        deckSize: 36,
+        filter: 'all',
+        removed: { '36': [], '52': [] },
+        history: { '36': [], '52': [] }
+      };
+
+      const elements = {
+        deck: document.getElementById('deck'),
+        remainingCount: document.getElementById('remainingCount'),
+        removedCount: document.getElementById('removedCount'),
+        suitSummary: document.getElementById('suitSummary'),
+        emptyState: document.getElementById('emptyState'),
+        undoButton: document.getElementById('undoButton'),
+        resetButton: document.getElementById('resetButton'),
+        helpButton: document.getElementById('helpButton'),
+        helpDialog: document.getElementById('helpDialog'),
+        closeDialog: document.getElementById('closeDialog'),
+        toast: document.getElementById('toast')
+      };
+
+      let store = loadStore();
+      let toastTimer = null;
+
+      function loadStore() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+          if (!saved || typeof saved !== 'object') return structuredClone(initialStore);
+          return {
+            deckSize: saved.deckSize === 52 ? 52 : 36,
+            filter: ['all', 'remaining', 'removed'].includes(saved.filter) ? saved.filter : 'all',
+            removed: {
+              '36': Array.isArray(saved.removed?.['36']) ? saved.removed['36'] : [],
+              '52': Array.isArray(saved.removed?.['52']) ? saved.removed['52'] : []
+            },
+            history: {
+              '36': Array.isArray(saved.history?.['36']) ? saved.history['36'] : [],
+              '52': Array.isArray(saved.history?.['52']) ? saved.history['52'] : []
+            }
+          };
+        } catch {
+          return structuredClone(initialStore);
+        }
+      }
+
+      function saveStore() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+        } catch {
+          // The app still works when storage is unavailable (for example, in a restricted preview).
+        }
+      }
+
+      function getRanks() {
+        return store.deckSize === 36 ? RANKS_36 : RANKS_52;
+      }
+
+      function getDeckKey() {
+        return String(store.deckSize);
+      }
+
+      function getCardId(suitId, rank) {
+        return `${suitId}-${rank}`;
+      }
+
+      function getRemovedSet() {
+        return new Set(store.removed[getDeckKey()]);
+      }
+
+      function setDeckSize(size) {
+        store.deckSize = size;
+        saveStore();
+        render();
+        showToast(`Обрано колоду ${size} карт`);
+      }
+
+      function toggleCard(cardId) {
+        const key = getDeckKey();
+        const removed = new Set(store.removed[key]);
+        const wasRemoved = removed.has(cardId);
+        if (wasRemoved) removed.delete(cardId);
+        else removed.add(cardId);
+
+        store.removed[key] = [...removed];
+        store.history[key].push({ cardId, wasRemoved });
+        if (store.history[key].length > 100) store.history[key].shift();
+        saveStore();
+        render();
+      }
+
+      function undo() {
+        const key = getDeckKey();
+        const entry = store.history[key].pop();
+        if (!entry) return;
+        const removed = new Set(store.removed[key]);
+        if (entry.wasRemoved) removed.add(entry.cardId);
+        else removed.delete(entry.cardId);
+        store.removed[key] = [...removed];
+        saveStore();
+        render();
+        showToast('Останню дію скасовано');
+      }
+
+      function resetDeck() {
+        const key = getDeckKey();
+        if (store.removed[key].length === 0) {
+          showToast('Колода вже повна');
+          return;
+        }
+        const confirmed = window.confirm(`Повернути всі ${store.deckSize} карт у колоду?`);
+        if (!confirmed) return;
+        store.removed[key] = [];
+        store.history[key] = [];
+        store.filter = 'all';
+        saveStore();
+        render();
+        showToast('Колоду відновлено');
+      }
+
+      function setFilter(filter) {
+        store.filter = filter;
+        saveStore();
+        render();
+      }
+
+      function shouldShow(isRemoved) {
+        if (store.filter === 'remaining') return !isRemoved;
+        if (store.filter === 'removed') return isRemoved;
+        return true;
+      }
+
+      function render() {
+        const ranks = getRanks();
+        const removed = getRemovedSet();
+        const total = store.deckSize;
+        const removedCount = removed.size;
+        const remainingCount = total - removedCount;
+
+        document.querySelectorAll('[data-deck-size]').forEach(button => {
+          const active = Number(button.dataset.deckSize) === store.deckSize;
+          button.classList.toggle('active', active);
+          button.setAttribute('aria-pressed', String(active));
+        });
+
+        document.querySelectorAll('[data-filter]').forEach(button => {
+          const active = button.dataset.filter === store.filter;
+          button.classList.toggle('active', active);
+          button.setAttribute('aria-pressed', String(active));
+        });
+
+        elements.remainingCount.textContent = remainingCount;
+        elements.removedCount.textContent = removedCount;
+        elements.undoButton.disabled = store.history[getDeckKey()].length === 0;
+
+        elements.suitSummary.innerHTML = SUITS.map(suit => {
+          const suitRemaining = ranks.filter(rank => !removed.has(getCardId(suit.id, rank))).length;
+          return `
+            <div class="suit-count">
+              <span class="suit-symbol ${suit.red ? 'red' : ''}">${suit.symbol} ${suit.name}</span>
+              <strong>${suitRemaining}</strong>
+            </div>`;
+        }).join('');
+
+        let visibleCards = 0;
+        elements.deck.innerHTML = SUITS.map(suit => {
+          const visibleInSuit = ranks.filter(rank => shouldShow(removed.has(getCardId(suit.id, rank)))).length;
+          visibleCards += visibleInSuit;
+          const suitRemaining = ranks.filter(rank => !removed.has(getCardId(suit.id, rank))).length;
+
+          const cards = ranks.map(rank => {
+            const id = getCardId(suit.id, rank);
+            const isRemoved = removed.has(id);
+            const hidden = !shouldShow(isRemoved);
+            return `
+              <button
+                type="button"
+                class="card ${suit.red ? 'red' : ''} ${isRemoved ? 'removed' : ''} ${hidden ? 'hidden' : ''}"
+                data-card-id="${id}"
+                aria-pressed="${isRemoved}"
+                aria-label="${rank} ${suit.name}: ${isRemoved ? 'вибула' : 'у колоді'}"
+              >
+                <span class="rank">${rank}<span class="corner-suit">${suit.symbol}</span></span>
+                <span class="center-suit" aria-hidden="true">${suit.symbol}</span>
+              </button>`;
+          }).join('');
+
+          return `
+            <section class="panel suit-section">
+              <div class="suit-title">
+                <h2><span class="suit-symbol ${suit.red ? 'red' : ''}">${suit.symbol}</span> ${suit.name}</h2>
+                <span>${suitRemaining} із ${ranks.length}</span>
+              </div>
+              <div class="cards">${cards}</div>
+            </section>`;
+        }).join('');
+
+        elements.emptyState.classList.toggle('visible', visibleCards === 0);
+
+        document.querySelectorAll('[data-card-id]').forEach(button => {
+          button.addEventListener('click', () => toggleCard(button.dataset.cardId));
+        });
+      }
+
+      function showToast(message) {
+        clearTimeout(toastTimer);
+        elements.toast.textContent = message;
+        elements.toast.classList.add('show');
+        toastTimer = setTimeout(() => elements.toast.classList.remove('show'), 1500);
+      }
+
+      document.querySelectorAll('[data-deck-size]').forEach(button => {
+        button.addEventListener('click', () => setDeckSize(Number(button.dataset.deckSize)));
+      });
+
+      document.querySelectorAll('[data-filter]').forEach(button => {
+        button.addEventListener('click', () => setFilter(button.dataset.filter));
+      });
+
+      elements.undoButton.addEventListener('click', undo);
+      elements.resetButton.addEventListener('click', resetDeck);
+      elements.helpButton.addEventListener('click', () => elements.helpDialog.showModal());
+      elements.closeDialog.addEventListener('click', () => elements.helpDialog.close());
+      elements.helpDialog.addEventListener('click', event => {
+        if (event.target === elements.helpDialog) elements.helpDialog.close();
+      });
+
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>
